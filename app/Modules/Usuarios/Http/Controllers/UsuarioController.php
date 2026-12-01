@@ -8,6 +8,7 @@ use App\Modules\Usuarios\Http\Requests\UpdateUsuarioRequest;
 use App\Modules\Usuarios\Models\Rol;
 use App\Modules\Usuarios\Models\Usuario;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 
 class UsuarioController extends Controller
@@ -16,7 +17,7 @@ class UsuarioController extends Controller
 
     public function index()
     {
-        $usuarios = Usuario::with('rol')->orderBy('nombre')->get();
+        $usuarios = Usuario::with('rol')->where('usuario_estado', 1)->orderBy('nombre')->get();
 
         return view('usuarios.index', compact('usuarios'));
     }
@@ -66,10 +67,20 @@ class UsuarioController extends Controller
             ->with('success', 'Usuario actualizado correctamente.');
     }
 
+    /** Da de baja al usuario (pasa a la Papelera; allí se restaura o se elimina). */
     public function cambiarEstado(Usuario $usuario)
     {
+        if ((int) $usuario->usuario_estado !== 1) {
+            return redirect()->route('usuarios.index');
+        }
+
+        if ((int) Auth::id() === (int) $usuario->getKey()) {
+            return redirect()->route('usuarios.index')
+                ->with('error', 'No puedes darte de baja a ti mismo.');
+        }
+
         // No se puede dar de baja al único administrador activo.
-        if ((int) $usuario->usuario_estado === 1 && (int) $usuario->id_rol === self::ROL_ADMIN) {
+        if ((int) $usuario->id_rol === self::ROL_ADMIN) {
             $activos = Usuario::where('id_rol', self::ROL_ADMIN)->where('usuario_estado', 1)->count();
 
             if ($activos <= 1) {
@@ -78,13 +89,10 @@ class UsuarioController extends Controller
             }
         }
 
-        $usuario->usuario_estado = $usuario->usuario_estado == 1 ? 0 : 1;
+        $usuario->usuario_estado = 0;
         $usuario->save();
 
-        $mensaje = $usuario->usuario_estado == 1
-            ? 'Usuario reactivado correctamente.'
-            : 'Usuario dado de baja correctamente.';
-
-        return redirect()->route('usuarios.index')->with('success', $mensaje);
+        return redirect()->route('usuarios.index')
+            ->with('success', 'Usuario dado de baja. Está en la Papelera por si quieres restaurarlo.');
     }
 }

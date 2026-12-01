@@ -51,6 +51,52 @@
                 </div>
             </div>
 
+            {{-- Conexión con el SIN (solo administrador) --}}
+            @if ($esAdmin && $sin)
+                @php
+                    $estilos = [
+                        'ok'         => ['bg-green-100 text-green-800', 'Vigente'],
+                        'por_vencer' => ['bg-yellow-200 text-yellow-900', 'Por vencer'],
+                        'vencido'    => ['bg-red-100 text-red-800', 'Vencido'],
+                        'falta'      => ['bg-red-100 text-red-800', 'No hay'],
+                    ];
+                @endphp
+                <div class="rounded-lg bg-white p-5 shadow-sm dark:bg-gray-800">
+                    <div class="mb-3 flex items-center justify-between">
+                        <h3 class="font-semibold text-gray-800 dark:text-gray-100">Conexión con el SIN</h3>
+                        <span class="rounded-full px-2 py-0.5 text-xs font-semibold {{ $sin['ambiente'] === 'Producción' ? 'bg-green-100 text-green-800' : 'bg-gray-200 text-gray-700' }}">{{ $sin['ambiente'] }}</span>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full text-sm text-gray-700 dark:text-gray-300">
+                            <thead class="text-left text-xs uppercase text-gray-500">
+                                <tr>
+                                    <th class="py-2 pr-4">Punto de venta</th>
+                                    <th class="py-2 pr-4">CUIS</th>
+                                    <th class="py-2">CUFD</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-100 dark:divide-gray-700">
+                                @foreach ($sin['filas'] as $fila)
+                                    <tr>
+                                        <td class="py-2 pr-4 font-medium">{{ $fila['punto_venta'] }}</td>
+                                        @foreach (['cuis', 'cufd'] as $clave)
+                                            @php [$clase, $texto] = $estilos[$fila[$clave]['estado']]; @endphp
+                                            <td class="py-2 {{ $clave === 'cuis' ? 'pr-4' : '' }}">
+                                                <span class="rounded px-2 py-0.5 text-xs font-semibold {{ $clase }}">{{ $texto }}</span>
+                                                @if ($fila[$clave]['hasta'])
+                                                    <span class="ml-1 text-xs text-gray-500">hasta {{ $fila[$clave]['hasta'] }} ({{ $fila[$clave]['relativo'] }})</span>
+                                                @endif
+                                            </td>
+                                        @endforeach
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                    <p class="mt-2 text-xs text-gray-400">El CUFD se renueva cada día con el cron; si aparece vencido no se puede facturar.</p>
+                </div>
+            @endif
+
             {{-- Recordatorios de vencimiento --}}
             @if ($recordatorios['por_vencer']['total'] > 0 || $recordatorios['vencidas']['total'] > 0)
                 <div class="grid grid-cols-1 gap-4 md:grid-cols-2">

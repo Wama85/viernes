@@ -28,7 +28,6 @@
                             <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Documento</th>
                             <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Razón social</th>
                             <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Contacto</th>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Estado</th>
                             <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase">Acciones</th>
                         </tr>
                     </thead>
@@ -59,34 +58,22 @@
                                     @endif
                                 </td>
 
-                                <td class="px-6 py-4 text-sm">
-                                    @if ($cliente->cliente_estado == 1)
-                                        <span class="px-2 py-1 text-xs bg-green-100 text-green-800 rounded">Activo</span>
-                                    @else
-                                        <span class="px-2 py-1 text-xs bg-red-100 text-red-800 rounded">Dado de baja</span>
-                                    @endif
-                                </td>
-
                                 <td class="px-6 py-4 text-sm text-right space-x-2">
                                     <a href="{{ route('clientes.edit', $cliente) }}"
                                        class="text-indigo-600 hover:underline">Editar</a>
 
                                     <form action="{{ route('clientes.cambiarEstado', $cliente) }}"
                                           method="POST" class="inline"
-                                          @submit.prevent="$dispatch('confirmar-accion', { form: $el, titulo: 'Cambiar estado', texto: '¿Confirmas este cambio de estado del cliente?', boton: 'Confirmar', peligro: false })">
+                                          @submit.prevent="$dispatch('confirmar-accion', { form: $el, titulo: 'Dar de baja', texto: 'El cliente pasará a la Papelera. Allí podrás restaurarlo.', boton: 'Dar de baja', peligro: true })">
                                         @csrf
                                         @method('PATCH')
-                                        @if ($cliente->cliente_estado == 1)
-                                            <button type="submit" class="text-red-600 hover:underline">Dar de baja</button>
-                                        @else
-                                            <button type="submit" class="text-green-600 hover:underline">Reactivar</button>
-                                        @endif
+                                        <button type="submit" class="text-red-600 hover:underline">Dar de baja</button>
                                     </form>
                                 </td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="5" class="px-6 py-8 text-center text-sm text-gray-500">
+                                <td colspan="4" class="px-6 py-8 text-center text-sm text-gray-500">
                                     Todavía no hay clientes registrados.
                                 </td>
                             </tr>

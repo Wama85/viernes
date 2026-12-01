@@ -6,7 +6,11 @@ use App\Modules\Cotizaciones\Models\Cotizacion;
 use App\Modules\Facturas\Models\Factura;
 use App\Modules\Productos\Models\Producto;
 use App\Modules\Recibos\Models\Recibo;
+use App\Modules\Sin\Models\SinCufd;
+use App\Modules\Sin\Models\SinCuis;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+use Throwable;
 
 class DashboardController extends Controller
 {
@@ -15,6 +19,12 @@ class DashboardController extends Controller
 
     /** Días hacia atrás que se muestran las vencidas sin recibo ni factura. */
     private const DIAS_VENCIDAS = 7;
+
+    /** Horas antes del vencimiento del CUFD en que se avisa. */
+    private const HORAS_AVISO_CUFD = 3;
+
+    /** Días antes del vencimiento del CUIS en que se avisa. */
+    private const DIAS_AVISO_CUIS = 15;
 
     public function __invoke(Request $request)
     {
@@ -106,6 +116,58 @@ class DashboardController extends Controller
             ];
         }
 
-        return view('dashboard', compact('tarjetas', 'pendientes', 'esAdmin', 'stockAlertas', 'recordatorios'));
+        $sin = $esAdmin ? $this->estadoSin() : null;
+
+        return view('dashboard', compact('tarjetas', 'pendientes', 'esAdmin', 'stockAlertas', 'recordatorios', 'sin'));
+    }
+
+    /** Vigencia del CUIS y del CUFD por punto de venta (para que el administrador vea que se renovaron). */
+    private function estadoSin(): ?array
+    {
+        try {
+            $ambiente = (int) config('sin.ambiente');
+            $sucursal = (int) config('sin.sucursal');
+
+            $puntos = collect([(int) config('sin.punto_venta')])
+                ->merge(SinCuis::where('codigo_ambiente', $ambiente)->where('codigo_sucursal', $sucursal)->pluck('codigo_punto_venta'))
+                ->merge(SinCufd::where('codigo_ambiente', $ambiente)->where('codigo_sucursal', $sucursal)->pluck('codigo_punto_venta'))
+                ->map(fn ($p) => (int) $p)->unique()->sort()->values();
+
+            $ultimo = fn (string $modelo, int $pv) => $modelo::where('codigo_ambiente', $ambiente)
+                ->where('codigo_sucursal', $sucursal)
+                ->where('codigo_punto_venta', $pv)
+                ->where('vigente', true)
+                ->orderByDesc('fecha_vigencia')
+                ->first();
+
+            $filas = $puntos->map(fn (int $pv) => [
+                'punto_venta' => $pv,
+                'cuis'        => $this->vigencia($ultimo(SinCuis::class, $pv)?->fecha_vigencia, now()->addDays(self::DIAS_AVISO_CUIS)),
+                'cufd'        => $this->vigencia($ultimo(SinCufd::class, $pv)?->fecha_vigencia, now()->addHours(self::HORAS_AVISO_CUFD)),
+            ])->all();
+
+            return [
+                'ambiente' => $ambiente === 1 ? 'Producción' : 'Pruebas',
+                'filas'    => $filas,
+            ];
+        } catch (Throwable $e) {
+            return null;
+        }
+    }
+
+    /** @return array{estado: string, hasta: ?string, relativo: ?string} estado: ok | por_vencer | vencido | falta */
+    private function vigencia(?Carbon $hasta, Carbon $limiteAviso): array
+    {
+        if (! $hasta) {
+            return ['estado' => 'falta', 'hasta' => null, 'relativo' => null];
+        }
+
+        $estado = $hasta->lte(now()) ? 'vencido' : ($hasta->lte($limiteAviso) ? 'por_vencer' : 'ok');
+
+        return [
+            'estado'   => $estado,
+            'hasta'    => $hasta->format('d/m/Y H:i'),
+            'relativo' => $hasta->diffForHumans(),
+        ];
     }
 }

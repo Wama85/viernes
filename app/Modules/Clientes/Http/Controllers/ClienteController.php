@@ -21,7 +21,9 @@ class ClienteController extends Controller
 
     public function index()
     {
+        // Los dados de baja se ven y se restauran desde la Papelera.
         $clientes = Cliente::with(['tipoDocumento', 'correos', 'telefonos'])
+            ->where('cliente_estado', 1)
             ->orderBy('razon_social')
             ->get();
 
@@ -90,16 +92,16 @@ class ClienteController extends Controller
         ]);
     }
 
+    /** Da de baja al cliente (pasa a la Papelera; allí se restaura o se elimina). */
     public function cambiarEstado(Cliente $cliente)
     {
-        $cliente->cliente_estado = $cliente->cliente_estado == 1 ? 0 : 1;
-        $cliente->save();
+        if ((int) $cliente->cliente_estado === 1) {
+            $cliente->cliente_estado = 0;
+            $cliente->save();
+        }
 
-        $mensaje = $cliente->cliente_estado == 1
-            ? 'Cliente reactivado correctamente.'
-            : 'Cliente dado de baja correctamente.';
-
-        return redirect()->route('clientes.index')->with('success', $mensaje);
+        return redirect()->route('clientes.index')
+            ->with('success', 'Cliente dado de baja. Está en la Papelera por si quieres restaurarlo.');
     }
 
     private function guardarContactos(Cliente $cliente, array $datos): void

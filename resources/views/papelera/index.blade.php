@@ -17,7 +17,7 @@
 
             <p class="text-sm text-gray-600 dark:text-gray-400">
                 Aquí están los registros dados de baja. Puedes restaurarlos o eliminarlos definitivamente.
-                Solo se pueden eliminar los que nunca se usaron en cotizaciones, recibos, facturas o stock.
+                Solo se pueden eliminar los que nunca se usaron en cotizaciones, recibos, facturas, stock o movimientos.
             </p>
 
             {{-- Pestañas --}}
@@ -60,6 +60,9 @@
                                     $detalle = $registro->documento_identidad
                                         . ($registro->complemento ? '-' . $registro->complemento : '')
                                         . ' · ' . ($registro->tipoDocumento->nombre_tipo_documento ?? '');
+                                } elseif ($tipo === 'usuarios') {
+                                    $nombre = $registro->nombre;
+                                    $detalle = $registro->email . ' · ' . ($registro->rol->nombre_rol ?? '—');
                                 } elseif ($tipo === 'productos') {
                                     $nombre = $registro->descripcion_producto;
                                     $detalle = 'Categoría: ' . ($registro->categoria->nombre_categoria ?? '—');
