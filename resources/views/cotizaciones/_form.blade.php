@@ -181,22 +181,6 @@
                 </table>
             </div>
         @else
-            {{-- Atajo: copia el mismo descuento en todas las líneas (luego se puede ajustar una por una) --}}
-            <div class="mt-2 flex flex-wrap items-start gap-2 text-sm">
-                <label class="mt-2 text-gray-600 dark:text-gray-400">Mismo descuento para todas las líneas:</label>
-                <div>
-                    <input type="text" inputmode="decimal" maxlength="10" autocomplete="off"
-                           x-model="descGlobal" placeholder="10% · 12.50"
-                           @keydown.enter.prevent="aplicarATodas()"
-                           class="w-32 rounded-md border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 focus:border-indigo-500 focus:ring-indigo-500 shadow-sm">
-                    <p x-show="descGlobalError" x-text="descGlobalError" class="mt-1 text-xs text-red-600"></p>
-                </div>
-                <button type="button" @click="aplicarATodas()"
-                        class="mt-1 rounded-md border border-indigo-600 px-3 py-1 text-indigo-600 hover:bg-indigo-50">
-                    Aplicar a todas
-                </button>
-            </div>
-
             <div class="space-y-3 mt-2">
                 <template x-for="(it, i) in items" :key="it.uid">
                     <div class="border dark:border-gray-700 rounded-md p-3 space-y-3" data-linea
@@ -224,7 +208,8 @@
                             {{-- Cantidad --}}
                             <div class="md:col-span-2" data-campo>
                                 <label class="block text-xs text-gray-600 dark:text-gray-400">
-                                    Cantidad <span x-text="producto(it.id_producto) ? '(' + producto(it.id_producto).unidad + ')' : ''"></span>
+                                    Cantidad <span x-text="producto(it.id_producto) && !/^UNIDAD/i.test(producto(it.id_producto).unidad) ? '(' + producto(it.id_producto).unidad + ')' : ''"></span>
+                                    
                                     <span class="text-red-600">*</span>
                                 </label>
                                 <input type="text" inputmode="decimal" maxlength="8" autocomplete="off"
@@ -385,8 +370,6 @@
             clientes, productos, idCliente, errores,
             descGeneral: descuentoGeneral || '',
             busqueda: '',
-            descGlobal: '',
-            descGlobalError: '',
             items: items.map((it, n) => ({ ...it, uid: n })),
             siguiente: items.length,
 
@@ -480,29 +463,6 @@
                 const linea = campo.closest('[data-linea]');
                 const descuento = linea && linea.querySelector('[data-f="descuento"]');
                 if (descuento && window.Validacion) window.Validacion.revisarCampo(descuento, true);
-            },
-
-            // Copia el descuento escrito arriba en todas las líneas y las revalida.
-            aplicarATodas() {
-                const t = String(this.descGlobal).replace(/\s+/g, '').replace(',', '.');
-                this.descGlobalError = '';
-
-                if (!/^\d+(\.\d{1,2})?%?$/.test(t)) {
-                    this.descGlobalError = 'Escribe un monto (12.50) o un porcentaje (10%).';
-                    return;
-                }
-                if (t.endsWith('%') && parseFloat(t) > 100) {
-                    this.descGlobalError = 'El porcentaje no puede superar 100%.';
-                    return;
-                }
-
-                this.items.forEach((it) => { it.descuento = t; });
-
-                this.$nextTick(() => {
-                    if (!window.Validacion) return;
-                    this.$el.querySelectorAll('[data-f="descuento"]')
-                        .forEach((el) => window.Validacion.revisarCampo(el, true));
-                });
             },
 
             // Descuento de la línea en Bs: monto directo o porcentaje del importe (cantidad × precio).

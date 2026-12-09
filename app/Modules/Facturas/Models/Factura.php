@@ -32,7 +32,7 @@ class Factura extends Model
     public const EMISION_FUERA_DE_LINEA = 2;
 
     /** Formas de pago que se ofrecen al emitir una factura nueva. */
-    public const FORMAS_PAGO = ['EFECTIVO', 'TARJETA', 'EFECTIVO_TARJETA', 'TRANSFERENCIA'];
+    public const FORMAS_PAGO = ['EFECTIVO', 'TARJETA', 'EFECTIVO_TARJETA', 'TRANSFERENCIA','CHEQUE'];
 
     /** Formas de pago que llevan número de tarjeta (primeros 4 y últimos 4 dígitos). */
     public const FORMAS_CON_TARJETA = ['TARJETA', 'EFECTIVO_TARJETA'];
@@ -49,6 +49,7 @@ class Factura extends Model
         /** Texto del desplegable al emitir. El PDF usa ETIQUETAS_PAGO, igual al código que recibe el SIN. */
     public const ETIQUETAS_FORMULARIO = [
         'TRANSFERENCIA' => 'TRANSFERENCIA BANCARIA / QR',
+        'CHEQUE'        => 'CHEQUE',
     ];
 
     /** Ambiente piloto del SIN: las facturas emitidas ahí no tienen valor legal. */

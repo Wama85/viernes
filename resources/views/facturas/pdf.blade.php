@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
     <meta charset="utf-8">
-    <title>Factura {{ $factura->numero ?? 'S/N' }}</title>
+    <title>fac-{{ preg_replace('/[^A-Za-z0-9]+/', '', (string) $factura->cliente_documento) ?: 'sn' }}-{{ $factura->numero ?? 'sn' }}</title>
     <style>
         @page { margin: 28px 32px 60px 32px; }
 
