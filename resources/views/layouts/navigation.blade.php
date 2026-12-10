@@ -54,6 +54,7 @@
             ['Empresa', 'empresa.edit', 'empresa.*', 'empresa'],
             ['Usuarios', 'usuarios.index', 'usuarios.*', 'usuarios'],
             ['Auditoría', 'auditoria.index', 'auditoria.*', 'escudo'],
+            ['Accesos', 'accesos.index', 'accesos.*', 'escudo'],
             ['Papelera', 'papelera.index', 'papelera.*', 'papelera'],
             ['Respaldos', 'respaldos.index', 'respaldos.*', 'respaldo'],
             ['Sincronización SIN', 'sin.sincronizacion', 'sin.*', 'respaldo'],

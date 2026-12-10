@@ -22,6 +22,7 @@ use App\Modules\Consultas\Http\Controllers\ConsultaController;
 use App\Modules\Productos\Http\Controllers\ProductoSinFavoritoController;
 use App\Modules\Sin\Http\Controllers\ContingenciaController;
 use App\Modules\Sin\Http\Controllers\SinSincronizacionController;
+use App\Http\Controllers\AccesosController;
 
 
 Route::get('/', function () {
@@ -164,15 +165,18 @@ Route::middleware(['auth', 'admin'])->group(function () {
     // Auditoría
     Route::get('auditoria', [AuditoriaController::class, 'index'])->name('auditoria.index');
 
+    // Registro de accesos (inicios de sesión, bloqueos, recuperación, Google)
+    Route::get('accesos', [AccesosController::class, 'index'])->name('accesos.index');
 
-    // Papelera (clientes, productos y categorías dados de baja)
+
+    // Papelera (clientes, productos, categorías y usuarios dados de baja)
     Route::get('papelera', [PapeleraController::class, 'index'])->name('papelera.index');
     Route::patch('papelera/{tipo}/{id}/restaurar', [PapeleraController::class, 'restaurar'])
-        ->whereIn('tipo', ['clientes', 'productos', 'categorias'])
+        ->whereIn('tipo', ['clientes', 'productos', 'categorias', 'usuarios'])
         ->whereNumber('id')
         ->name('papelera.restaurar');
     Route::delete('papelera/{tipo}/{id}', [PapeleraController::class, 'eliminar'])
-        ->whereIn('tipo', ['clientes', 'productos', 'categorias'])
+        ->whereIn('tipo', ['clientes', 'productos', 'categorias', 'usuarios'])
         ->whereNumber('id')
         ->name('papelera.eliminar');
 });

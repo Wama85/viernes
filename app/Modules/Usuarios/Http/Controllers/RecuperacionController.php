@@ -4,6 +4,7 @@ namespace App\Modules\Usuarios\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Modules\Usuarios\Models\Usuario;
+use App\Support\RegistroSeguridad;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -38,12 +39,14 @@ class RecuperacionController extends Controller
         $request->session()->put('recuperacion_email', $correo);
         $request->session()->forget('recuperacion_ok');
 
+        RegistroSeguridad::info('recuperacion_solicitada', ['email' => $correo, 'ip' => $request->ip()]);
+
         if ($espera = $this->segundosDeEspera($request)) {
             return redirect()->route('password.codigo')
                 ->with('status', "Ya te enviamos un código. Espera {$espera} segundos para pedir otro.");
         }
 
-        $this->generarYEnviar($correo);
+        $this->generarYEnviar($correo, (string) $request->ip());
         $request->session()->put('recuperacion_envio_en', now()->timestamp);
 
         return redirect()->route('password.codigo')->with('status', $this->mensajeEnvio());
@@ -61,7 +64,7 @@ class RecuperacionController extends Controller
             return back()->withErrors(['codigo' => "Espera {$espera} segundos para pedir otro código."]);
         }
 
-        $this->generarYEnviar($correo);
+        $this->generarYEnviar($correo, (string) $request->ip());
         $request->session()->put('recuperacion_envio_en', now()->timestamp);
 
         return back()->with('status', $this->mensajeEnvio());
@@ -96,11 +99,15 @@ class RecuperacionController extends Controller
         $fila = DB::table(self::TABLA)->where('email', $correo)->first();
 
         if (! $fila || now()->gt(Carbon::parse($fila->expira_en))) {
+            RegistroSeguridad::aviso('recuperacion_codigo_vencido', ['email' => $correo, 'ip' => $request->ip()]);
+
             return back()->withErrors(['codigo' => 'El código venció o no es válido. Solicita uno nuevo.']);
         }
 
         if ($fila->intentos >= self::MAX_INTENTOS) {
             DB::table(self::TABLA)->where('id', $fila->id)->delete();
+
+            RegistroSeguridad::aviso('recuperacion_intentos_agotados', ['email' => $correo, 'ip' => $request->ip()]);
 
             return back()->withErrors(['codigo' => 'Superaste los intentos permitidos. Solicita un código nuevo.']);
         }
@@ -108,6 +115,10 @@ class RecuperacionController extends Controller
         if (! Hash::check($request->input('codigo'), $fila->codigo_hash)) {
             DB::table(self::TABLA)->where('id', $fila->id)->increment('intentos');
             $restantes = self::MAX_INTENTOS - ($fila->intentos + 1);
+
+            RegistroSeguridad::aviso('recuperacion_codigo_incorrecto', [
+                'email' => $correo, 'ip' => $request->ip(), 'intentos_restantes' => max(0, $restantes),
+            ]);
 
             return back()->withErrors([
                 'codigo' => $restantes > 0
@@ -124,6 +135,8 @@ class RecuperacionController extends Controller
         ]);
 
         $request->session()->put('recuperacion_ok', true);
+
+        RegistroSeguridad::info('recuperacion_codigo_verificado', ['email' => $correo, 'ip' => $request->ip()]);
 
         return redirect()->route('password.nueva');
     }
@@ -167,6 +180,8 @@ class RecuperacionController extends Controller
         $usuario = Usuario::whereRaw('LOWER(email) = ?', [$correo])->first();
 
         if (! $usuario || ! $this->activo($usuario)) {
+            RegistroSeguridad::aviso('recuperacion_cambio_rechazado', ['email' => $correo, 'ip' => $request->ip()]);
+
             return redirect()->route('password.request')
                 ->withErrors(['email' => 'No se pudo cambiar la contraseña. Contacta al administrador.']);
         }
@@ -179,17 +194,24 @@ class RecuperacionController extends Controller
         DB::table(self::TABLA)->where('email', $correo)->delete();
         $request->session()->forget(['recuperacion_email', 'recuperacion_ok', 'recuperacion_envio_en']);
 
+        RegistroSeguridad::info('recuperacion_password_cambiada', [
+            'id_usuario' => $usuario->id_usuario, 'email' => $correo, 'ip' => $request->ip(),
+        ]);
+
         return redirect()->route('login')->with('status', 'Contraseña actualizada. Ya puedes iniciar sesión.');
     }
 
     // ---------------------------------------------------------------- Apoyo
 
     /** Crea el código y lo envía. Si el correo no existe o está de baja, no hace nada (sin avisar). */
-    private function generarYEnviar(string $correo): void
+    private function generarYEnviar(string $correo, string $ip = ''): void
     {
         $usuario = Usuario::whereRaw('LOWER(email) = ?', [$correo])->first();
 
         if (! $usuario || ! $this->activo($usuario)) {
+            // Solo queda en el registro del administrador; a la persona se le responde igual que si existiera.
+            RegistroSeguridad::aviso('recuperacion_sin_cuenta', ['email' => $correo, 'ip' => $ip]);
+
             return;
         }
 
@@ -204,6 +226,8 @@ class RecuperacionController extends Controller
             'created_at'  => now(),
             'updated_at'  => now(),
         ]);
+
+        RegistroSeguridad::info('recuperacion_codigo_enviado', ['email' => $correo, 'ip' => $ip]);
 
         $minutos = self::VIGENCIA_MINUTOS;
         $sistema = e(config('app.name'));

@@ -46,8 +46,18 @@
                 </div>
 
                 <div class="rounded-lg bg-white p-5 shadow-sm dark:bg-gray-800">
-                    <p class="text-sm text-gray-500 dark:text-gray-400">Recibos aprobados del mes</p>
-                    <p class="mt-2 text-3xl font-bold text-[#0c3082] dark:text-blue-300">Bs {{ number_format($tarjetas['ingresos_mes'], 2) }}</p>
+                    <p class="text-sm text-gray-500 dark:text-gray-400">Ingresos aprobados del mes</p>
+                    <p class="mt-2 text-3xl font-bold text-[#0c3082] dark:text-blue-300">Bs {{ number_format($tarjetas['total_mes'], 2) }}</p>
+                    <dl class="mt-2 space-y-0.5 text-xs text-gray-500 dark:text-gray-400">
+                        <div class="flex justify-between gap-4">
+                            <dt>Recibos</dt>
+                            <dd class="font-medium text-gray-700 dark:text-gray-300">Bs {{ number_format($tarjetas['recibos_mes'], 2) }}</dd>
+                        </div>
+                        <div class="flex justify-between gap-4">
+                            <dt>Facturas</dt>
+                            <dd class="font-medium text-gray-700 dark:text-gray-300">Bs {{ number_format($tarjetas['facturas_mes'], 2) }}</dd>
+                        </div>
+                    </dl>
                 </div>
             </div>
 
@@ -158,13 +168,16 @@
                 </div>
             @endif
 
-            {{-- Alerta de stock --}}
-            @if ($stockAlertas['total'] > 0)
-                <div class="rounded-lg border border-yellow-300 bg-yellow-50 p-5 dark:border-yellow-700 dark:bg-gray-800">
-                    <div class="mb-3 flex items-center justify-between">
-                        <h3 class="font-semibold text-yellow-900 dark:text-yellow-200">Productos con stock bajo o agotado</h3>
+            {{-- Stock por terminar (siempre visible) --}}
+            <div class="rounded-lg bg-white p-5 shadow-sm dark:bg-gray-800">
+                <div class="mb-3 flex items-center justify-between">
+                    <h3 class="font-semibold text-gray-800 dark:text-gray-100">Stock por terminar</h3>
+                    @if ($stockAlertas['total'] > 0)
                         <span class="rounded-full bg-yellow-200 px-2 py-0.5 text-xs font-semibold text-yellow-900">{{ $stockAlertas['total'] }}</span>
-                    </div>
+                    @endif
+                </div>
+
+                @if ($stockAlertas['total'] > 0)
                     <ul class="grid grid-cols-1 gap-x-6 gap-y-1 text-sm md:grid-cols-2">
                         @foreach ($stockAlertas['lista'] as $p)
                             <li class="flex items-center justify-between gap-3 text-gray-700 dark:text-gray-300">
@@ -178,16 +191,22 @@
                                 @if ($p->estaAgotado())
                                     <span class="rounded bg-red-100 px-2 py-0.5 text-xs font-semibold text-red-800">Agotado</span>
                                 @else
-                                    <span class="rounded bg-yellow-200 px-2 py-0.5 text-xs font-semibold text-yellow-900">{{ rtrim(rtrim(number_format((float) $p->stock, 2, '.', ''), '0'), '.') }}</span>
+                                    <span class="rounded bg-yellow-200 px-2 py-0.5 text-xs font-semibold text-yellow-900"
+                                          title="Mínimo: {{ rtrim(rtrim(number_format((float) $p->stock_minimo, 2, '.', ''), '0'), '.') ?: 'sin definir' }}">{{ rtrim(rtrim(number_format((float) $p->stock, 2, '.', ''), '0'), '.') }} disp.</span>
                                 @endif
                             </li>
                         @endforeach
                     </ul>
-                    @if ($stockAlertas['total'] > 6)
-                        <p class="mt-2 text-xs text-gray-500">y {{ $stockAlertas['total'] - 6 }} más…</p>
+                    @if ($stockAlertas['total'] > $stockAlertas['filas'])
+                        <p class="mt-2 text-xs text-gray-500">y {{ $stockAlertas['total'] - $stockAlertas['filas'] }} más…</p>
                     @endif
-                </div>
-            @endif
+                    <p class="mt-3 text-xs text-gray-400">
+                        Se avisa cuando el stock llega a su mínimo; a los productos sin mínimo, cuando quedan {{ $stockAlertas['umbral'] }} o menos.
+                    </p>
+                @else
+                    <p class="text-sm text-gray-500">Ningún producto está por terminarse. Todo el stock está en orden.</p>
+                @endif
+            </div>
 
             {{-- Pendientes de aprobación (solo administrador) --}}
             @if ($esAdmin)

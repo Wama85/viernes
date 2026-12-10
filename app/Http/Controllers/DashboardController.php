@@ -20,6 +20,12 @@ class DashboardController extends Controller
     /** Días hacia atrás que se muestran las vencidas sin recibo ni factura. */
     private const DIAS_VENCIDAS = 7;
 
+    /** Si un producto no tiene stock mínimo, se avisa cuando le quedan este número de unidades o menos. */
+    private const UMBRAL_STOCK = 5;
+
+    /** Productos que se listan en el panel de stock. */
+    private const FILAS_STOCK = 8;
+
     /** Horas antes del vencimiento del CUFD en que se avisa. */
     private const HORAS_AVISO_CUFD = 3;
 
@@ -37,6 +43,11 @@ class DashboardController extends Controller
             ->when(! $esAdmin, fn ($q) => $q->where('id_usuario', $usuario->id_usuario));
 
         $recibos = Recibo::query()
+            ->when(! $esAdmin, function ($q) use ($usuario) {
+                $q->whereHas('cotizacion', fn ($c) => $c->where('id_usuario', $usuario->id_usuario));
+            });
+
+        $facturas = Factura::query()
             ->when(! $esAdmin, function ($q) use ($usuario) {
                 $q->whereHas('cotizacion', fn ($c) => $c->where('id_usuario', $usuario->id_usuario));
             });
@@ -60,11 +71,21 @@ class DashboardController extends Controller
             'por_vencer' => (clone $porVencer)->count(),
 
             // Recibos aprobados en el mes
-            'ingresos_mes' => (float) (clone $recibos)
+            'recibos_mes' => (float) (clone $recibos)
                 ->where('estado', Recibo::APROBADO)
                 ->where('fecha_emision', '>=', $inicioMes)
                 ->sum('monto'),
+
+            // Facturas aprobadas en el mes (las anuladas y las rechazadas por el SIN no cuentan)
+            'facturas_mes' => (float) (clone $facturas)
+                ->where('estado', Factura::APROBADA)
+                ->where(fn ($q) => $q->whereNull('estado_sin')->orWhere('estado_sin', '!=', Factura::SIN_RECHAZADA))
+                ->where('fecha_emision', '>=', $inicioMes)
+                ->sum('monto_total'),
         ];
+
+        // Un ítem va en un recibo o en una factura, nunca en ambos: la suma no duplica importes.
+        $tarjetas['total_mes'] = round($tarjetas['recibos_mes'] + $tarjetas['facturas_mes'], 2);
 
         $recordatorios = [
             'dias_aviso'    => self::DIAS_AVISO,
@@ -81,15 +102,17 @@ class DashboardController extends Controller
             ],
         ];
 
-        // Productos agotados o en/bajo su stock mínimo
+        // Stock: agotados, en/bajo su mínimo, o con poco (si no tiene mínimo definido se usa UMBRAL_STOCK)
         $productosAlerta = Producto::query()
             ->where('producto_estado', 1)
             ->where('controla_stock', true)
-            ->whereColumn('stock', '<=', 'stock_minimo');
+            ->whereRaw('stock <= CASE WHEN stock_minimo > 0 THEN stock_minimo ELSE ? END', [self::UMBRAL_STOCK]);
 
         $stockAlertas = [
-            'total' => (clone $productosAlerta)->count(),
-            'lista' => (clone $productosAlerta)->orderBy('stock')->limit(6)->get(),
+            'umbral' => self::UMBRAL_STOCK,
+            'total'  => (clone $productosAlerta)->count(),
+            'lista'  => (clone $productosAlerta)->orderBy('stock')->orderBy('descripcion_producto')->limit(self::FILAS_STOCK)->get(),
+            'filas'  => self::FILAS_STOCK,
         ];
 
         $pendientes = null;
