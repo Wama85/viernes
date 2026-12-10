@@ -40,11 +40,28 @@ class Cotizacion extends Model
         return sprintf('COT-%d-%04d', $this->anio, $this->numero);
     }
 
-    /** VENCIDA se calcula, no se guarda. */
+    /** VENCIDA se calcula, no se guarda. Una cotización con recibo o factura activos ya no vence. */
     public function estaVencida(): bool
     {
         return in_array($this->estado, [self::PENDIENTE, self::APROBADA])
-            && $this->fecha_vencimiento->isPast();
+            && $this->fecha_vencimiento->isPast()
+            && ! $this->tieneDocumentosActivos();
+    }
+
+    /** ¿Tiene algún recibo o factura que no esté anulado? Usa las relaciones ya cargadas si las hay. */
+    private function tieneDocumentosActivos(): bool
+    {
+        $recibos = $this->relationLoaded('recibos')
+            ? $this->recibos->where('estado', '!=', Recibo::ANULADO)->isNotEmpty()
+            : $this->tieneRecibos();
+
+        if ($recibos) {
+            return true;
+        }
+
+        return $this->relationLoaded('facturas')
+            ? $this->facturas->where('estado', '!=', Factura::ANULADA)->isNotEmpty()
+            : $this->tieneFacturas();
     }
 
     // ---------- Recordatorios de vencimiento ----------

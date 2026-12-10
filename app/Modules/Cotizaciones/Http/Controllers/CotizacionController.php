@@ -26,7 +26,7 @@ class CotizacionController extends Controller
 
     public function index(Request $request)
     {
-        $cotizaciones = Cotizacion::with(['cliente', 'creador'])
+        $cotizaciones = Cotizacion::with(['cliente', 'creador', 'recibos', 'facturas'])
             ->when(! $this->esAdmin(), fn ($q) => $q->where('id_usuario', Auth::id()))
             ->when($request->filled('estado'), fn ($q) => $q->where('estado', $request->estado))
             ->when($request->filled('anio'), fn ($q) => $q->where('anio', $request->anio))
