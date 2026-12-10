@@ -24,6 +24,9 @@ Route::middleware('guest')->group(function () {
     Route::get('auth/google/callback', [GoogleController::class, 'callback'])
         ->name('google.callback');
 
+    Route::post('login', [AuthenticatedSessionController::class, 'store'])
+    ->middleware('throttle:20,1');
+
     // Recuperar contraseña con código enviado al correo
     Route::get('forgot-password', [RecuperacionController::class, 'solicitar'])
         ->name('password.request');

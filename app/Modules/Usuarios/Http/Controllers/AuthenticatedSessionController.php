@@ -4,6 +4,7 @@ namespace App\Modules\Usuarios\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
+use App\Support\RegistroSeguridad;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -23,32 +24,55 @@ class AuthenticatedSessionController extends Controller
      * Handle an incoming authentication request.
      */
     public function store(LoginRequest $request): RedirectResponse
-{
-    $request->authenticate();
+    {
+        $request->authenticate();
 
-    $usuario = \Illuminate\Support\Facades\Auth::user();
+        $usuario = Auth::user();
 
-    if ($usuario->usuario_estado == 0) {
-        \Illuminate\Support\Facades\Auth::logout();
+        if ($usuario->usuario_estado == 0) {
+            RegistroSeguridad::aviso('login_usuario_de_baja', [
+                'id_usuario' => $usuario->getKey(),
+                'email'      => $usuario->email,
+                'ip'         => $request->ip(),
+            ]);
 
-        $request->session()->invalidate();
-        $request->session()->regenerateToken();
+            Auth::logout();
 
-        return back()->withErrors([
-            'email' => 'Tu cuenta ha sido dada de baja. Contacta al administrador.',
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            return back()->withErrors([
+                'email' => 'Tu cuenta ha sido dada de baja. Contacta al administrador.',
+            ]);
+        }
+
+        $request->session()->regenerate();
+
+        RegistroSeguridad::info('login_exitoso', [
+            'id_usuario' => $usuario->getKey(),
+            'email'      => $usuario->email,
+            'ip'         => $request->ip(),
+            'metodo'     => 'correo',
         ]);
+
+        return redirect()->intended(route('dashboard', absolute: false));
     }
-
-    $request->session()->regenerate();
-
-    return redirect()->intended(route('dashboard', absolute: false));
-}
 
     /**
      * Destroy an authenticated session.
      */
     public function destroy(Request $request): RedirectResponse
     {
+        $usuario = $request->user();
+
+        if ($usuario) {
+            RegistroSeguridad::info('logout', [
+                'id_usuario' => $usuario->getKey(),
+                'email'      => $usuario->email,
+                'ip'         => $request->ip(),
+            ]);
+        }
+
         Auth::guard('web')->logout();
 
         $request->session()->invalidate();
