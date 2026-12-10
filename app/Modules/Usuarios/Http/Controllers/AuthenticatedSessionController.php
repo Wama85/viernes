@@ -31,7 +31,7 @@ class AuthenticatedSessionController extends Controller
 
         if ($usuario->usuario_estado == 0) {
             RegistroSeguridad::aviso('login_usuario_de_baja', [
-                'id_usuario' => $usuario->getKey(),
+                'id_usuario' => $usuario->id_usuario,
                 'email'      => $usuario->email,
                 'ip'         => $request->ip(),
             ]);
@@ -49,7 +49,7 @@ class AuthenticatedSessionController extends Controller
         $request->session()->regenerate();
 
         RegistroSeguridad::info('login_exitoso', [
-            'id_usuario' => $usuario->getKey(),
+            'id_usuario' => $usuario->id_usuario,
             'email'      => $usuario->email,
             'ip'         => $request->ip(),
             'metodo'     => 'correo',
@@ -67,7 +67,7 @@ class AuthenticatedSessionController extends Controller
 
         if ($usuario) {
             RegistroSeguridad::info('logout', [
-                'id_usuario' => $usuario->getKey(),
+                'id_usuario' => $usuario->id_usuario,
                 'email'      => $usuario->email,
                 'ip'         => $request->ip(),
             ]);
