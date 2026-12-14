@@ -187,4 +187,4 @@ Route::get('/respaldos/descargar/{archivo}', [RespaldoController::class, 'descar
 
 Route::post('productos-sin/{productoSin}/favorito', [ProductoSinFavoritoController::class, 'alternar'])
     ->name('productos-sin.favorito');
-require __DIR__ . '/auth.php';
+Route::group([], __DIR__ . '/auth.php');

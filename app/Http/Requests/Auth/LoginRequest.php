@@ -150,12 +150,12 @@ class LoginRequest extends FormRequest
 
     private function claveFallos(): string
     {
-        return 'login:fallos:' . sha1($this->throttleKey());
+        return 'login:fallos:' . hash('sha256', $this->throttleKey());
     }
 
     private function claveBloqueo(): string
     {
-        return 'login:bloqueo:' . sha1($this->throttleKey());
+        return 'login:bloqueo:' . hash('sha256', $this->throttleKey());
     }
 
     private function claveIp(): string

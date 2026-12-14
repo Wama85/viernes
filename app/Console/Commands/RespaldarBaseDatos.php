@@ -13,6 +13,12 @@ use ZipArchive;
 
 class RespaldarBaseDatos extends Command
 {
+    /** Formato de fecha para mostrar (correo y asunto). */
+    private const FORMATO_FECHA = 'd/m/Y H:i';
+
+    /** Formato de fecha para el nombre del archivo: sin barras ni dos puntos, y ordenable. */
+    private const FORMATO_ARCHIVO = 'Y-m-d_His';
+
     protected $signature = 'backup:correo
                             {--conservar= : Cuántos respaldos se conservan (por defecto, el valor de config/respaldo.php)}
                             {--sin-correo : No envía el correo con los enlaces de descarga}';
@@ -35,7 +41,7 @@ class RespaldarBaseDatos extends Command
             return $this->fallar("No se pudo crear la carpeta de respaldos: {$carpeta}");
         }
 
-        $sql = $carpeta . $separador . $base . '_' . now()->format('Y-m-d_His') . '.sql';
+        $sql = $carpeta . $separador . $base . '_' . now()->format(self::FORMATO_ARCHIVO) . '.sql';
         $opciones = tempnam(sys_get_temp_dir(), 'resp');
 
         try {
@@ -262,7 +268,7 @@ class RespaldarBaseDatos extends Command
                 $nombre = basename($ruta);
                 $enlace = URL::temporarySignedRoute('respaldos.descargar', $vence, ['archivo' => $nombre]);
                 $mb = number_format(filesize($ruta) / 1048576, 2);
-                $fecha = date('d/m/Y H:i', filemtime($ruta));
+                $fecha = date(self::FORMATO_FECHA, filemtime($ruta));
                 $nuevo = $n === 0 ? ' <span style="background:#dcfce7;color:#166534;padding:1px 6px;border-radius:4px;font-size:11px">NUEVO</span>' : '';
                 $candado = str_ends_with($nombre, '.zip')
                     ? ' <span style="color:#6b7280;font-size:11px">con contraseña</span>'
@@ -296,16 +302,16 @@ class RespaldarBaseDatos extends Command
 
             $html = '<div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#111827;max-width:560px">'
                 . '<h2 style="margin:0 0 12px">Respaldo de la base de datos</h2>'
-                . '<p>Se generó el respaldo de <strong>' . e($base) . '</strong> el ' . e(now()->format('d/m/Y H:i')) . ' (' . e($peso) . ' MB).</p>'
+                . '<p>Se generó el respaldo de <strong>' . e($base) . '</strong> el ' . e(now()->format(self::FORMATO_FECHA)) . ' (' . e($peso) . ' MB).</p>'
                 . '<p>Elige el que quieras descargar. Para hacerlo debes iniciar sesión como administrador; '
-                . 'los enlaces vencen el ' . e($vence->format('d/m/Y H:i')) . '.</p>'
+                . 'los enlaces vencen el ' . e($vence->format(self::FORMATO_FECHA)) . '.</p>'
                 . $aviso . $recordatorio
                 . '<table style="width:100%;border-collapse:collapse;margin:12px 0">' . $filas . '</table>'
                 . '<p style="color:#6b7280;font-size:12px">El sistema conserva los últimos ' . (int) $conservar . ' respaldos en el servidor. '
                 . 'Para restaurar: descomprime el .zip, y en phpMyAdmin usa Importar con el archivo .sql.<br>Mensaje automático.</p>'
                 . '</div>';
 
-            $asunto = config('app.name') . ' · Respaldo de la base de datos · ' . now()->format('d/m/Y H:i');
+            $asunto = config('app.name') . ' · Respaldo de la base de datos · ' . now()->format(self::FORMATO_FECHA);
 
             Mail::html($html, function ($mensaje) use ($destinatarios, $asunto) {
                 $mensaje->to($destinatarios)->subject($asunto);

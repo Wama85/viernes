@@ -109,12 +109,15 @@ class SinComunicacion
 
         // 1) Igual que la emisión real: cargar el WSDL con SOAP.
         try {
-            new SoapClient($url, [
+            $cliente = new SoapClient($url, [
                 'stream_context'     => $contexto,
                 'connection_timeout' => 5,
                 'cache_wsdl'         => WSDL_CACHE_NONE,
                 'exceptions'         => true,
             ]);
+
+            // Con el WSDL cargado, la lista de operaciones confirma que el servicio respondió.
+            $cliente->__getFunctions();
 
             return true;
         } catch (SoapFault $e) {

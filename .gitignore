@@ -25,3 +25,8 @@ Thumbs.db
 
 *.json
 
+sonar-project.properties
+
+sonar-project.properties
+.scannerwork/
+coverage.xml
