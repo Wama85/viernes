@@ -19,6 +19,9 @@ class RespaldarBaseDatos extends Command
     /** Formato de fecha para el nombre del archivo: sin barras ni dos puntos, y ordenable. */
     private const FORMATO_ARCHIVO = 'Y-m-d_His';
 
+    /** Tamaño máximo (MB) para adjuntar el respaldo al correo. Se puede cambiar con config('respaldo.adjuntar_mb'). */
+    private const ADJUNTAR_HASTA_MB = 10;
+
     protected $signature = 'backup:correo
                             {--conservar= : Cuántos respaldos se conservan (por defecto, el valor de config/respaldo.php)}
                             {--sin-correo : No envía el correo con los enlaces de descarga}';
@@ -282,6 +285,26 @@ class RespaldarBaseDatos extends Command
                     . '</tr>';
             }
 
+            // Se adjunta solo el respaldo más reciente, y solo si está cifrado (.zip con contraseña) y no es muy pesado.
+            $limiteMb = (float) config('respaldo.adjuntar_mb', self::ADJUNTAR_HASTA_MB);
+            $adjunto = null;
+            $motivoSinAdjunto = null;
+            $masReciente = $this->archivos($carpeta, $base)[0] ?? null;
+
+            if ($masReciente === null) {
+                // No hay respaldos que adjuntar.
+            } elseif (! $protegido || ! str_ends_with($masReciente, '.zip')) {
+                $motivoSinAdjunto = 'no se adjuntó porque no está protegido con contraseña';
+            } elseif (filesize($masReciente) > $limiteMb * 1048576) {
+                $motivoSinAdjunto = 'no se adjuntó porque pesa más de ' . rtrim(rtrim(number_format($limiteMb, 1, '.', ''), '0'), '.') . ' MB';
+            } else {
+                $adjunto = $masReciente;
+            }
+
+            $notaAdjunto = $adjunto
+                ? '<p>Se adjunta el respaldo más reciente (<strong>' . e(basename($adjunto)) . '</strong>).</p>'
+                : ($motivoSinAdjunto ? '<p style="color:#92400e">El respaldo más reciente ' . e($motivoSinAdjunto) . '; usa los enlaces de abajo.</p>' : '');
+
             $aviso = $protegido
                 ? '<p>Los respaldos están cifrados. Para abrirlos necesitas la contraseña de respaldos configurada en el sistema '
                     . '(no se envía por correo) y un programa como 7-Zip o WinRAR.</p>'
@@ -305,7 +328,7 @@ class RespaldarBaseDatos extends Command
                 . '<p>Se generó el respaldo de <strong>' . e($base) . '</strong> el ' . e(now()->format(self::FORMATO_FECHA)) . ' (' . e($peso) . ' MB).</p>'
                 . '<p>Elige el que quieras descargar. Para hacerlo debes iniciar sesión como administrador; '
                 . 'los enlaces vencen el ' . e($vence->format(self::FORMATO_FECHA)) . '.</p>'
-                . $aviso . $recordatorio
+                . $notaAdjunto . $aviso . $recordatorio
                 . '<table style="width:100%;border-collapse:collapse;margin:12px 0">' . $filas . '</table>'
                 . '<p style="color:#6b7280;font-size:12px">El sistema conserva los últimos ' . (int) $conservar . ' respaldos en el servidor. '
                 . 'Para restaurar: descomprime el .zip, y en phpMyAdmin usa Importar con el archivo .sql.<br>Mensaje automático.</p>'
@@ -313,11 +336,15 @@ class RespaldarBaseDatos extends Command
 
             $asunto = config('app.name') . ' · Respaldo de la base de datos · ' . now()->format(self::FORMATO_FECHA);
 
-            Mail::html($html, function ($mensaje) use ($destinatarios, $asunto) {
+            Mail::html($html, function ($mensaje) use ($destinatarios, $asunto, $adjunto) {
                 $mensaje->to($destinatarios)->subject($asunto);
+
+                if ($adjunto) {
+                    $mensaje->attach($adjunto, ['as' => basename($adjunto), 'mime' => 'application/zip']);
+                }
             });
 
-            $this->line('Correo enviado a: ' . implode(', ', $destinatarios));
+            $this->line('Correo enviado a: ' . implode(', ', $destinatarios) . ($adjunto ? ' (con el respaldo adjunto)' : ' (solo con enlaces)'));
             Log::info('Respaldo: correo enviado a ' . implode(', ', $destinatarios));
         } catch (Throwable $e) {
             Log::warning('Respaldo: no se pudo enviar el correo: ' . $e->getMessage());
