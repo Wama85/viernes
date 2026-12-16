@@ -8,10 +8,11 @@ use App\Modules\Facturas\Models\Factura;
 use App\Modules\Recibos\Models\Recibo;
 use App\Modules\Usuarios\Models\Usuario;
 use Illuminate\Database\Eloquent\Model;
+use App\Support\TieneUlid;
 
 class Cotizacion extends Model
 {
-    use Auditable;
+    use Auditable, TieneUlid;
 
     protected $table = 'cotizaciones';
     protected $primaryKey = 'id_cotizacion';

@@ -7,10 +7,11 @@ use App\Modules\Cotizaciones\Models\Cotizacion;
 use App\Modules\Cotizaciones\Models\CotizacionDetalle;
 use App\Modules\Usuarios\Models\Usuario;
 use Illuminate\Database\Eloquent\Model;
+use App\Support\TieneUlid;
 
 class Factura extends Model
 {
-    use Auditable;
+    use Auditable, TieneUlid;
 
     protected $table = 'facturas';
     protected $primaryKey = 'id_factura';

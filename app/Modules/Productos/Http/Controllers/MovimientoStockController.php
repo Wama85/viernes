@@ -28,6 +28,7 @@ class MovimientoStockController extends Controller
             'producto'        => $producto,
             'movimientos'     => $movimientos,
             'admiteDecimales' => $this->admiteDecimales($producto),
+            'ulids'           => $this->ulidsDeDocumentos($movimientos->items()),
         ]);
     }
 
@@ -74,6 +75,31 @@ class MovimientoStockController extends Controller
 
         return redirect()->route('productos.movimientos', $producto)
             ->with('success', 'Movimiento registrado.');
+    }
+
+    /**
+     * Códigos ULID de los recibos y facturas que aparecen en la página,
+     * para armar los enlaces "ver recibo" / "ver factura" sin exponer números.
+     * Se busca todo de una vez (2 consultas como máximo).
+     *
+     * @return array{RECIBO: array<int,string>, FACTURA: array<int,string>}
+     */
+    private function ulidsDeDocumentos(array $movimientos): array
+    {
+        $idsDe = fn (string $tipo) => collect($movimientos)
+            ->where('tipo_documento', $tipo)
+            ->pluck('id_documento')
+            ->filter()
+            ->unique()
+            ->all();
+
+        $recibos = $idsDe('RECIBO');
+        $facturas = $idsDe('FACTURA');
+
+        return [
+            'RECIBO'  => $recibos ? DB::table('recibos')->whereIn('id_recibo', $recibos)->pluck('ulid', 'id_recibo')->all() : [],
+            'FACTURA' => $facturas ? DB::table('facturas')->whereIn('id_factura', $facturas)->pluck('ulid', 'id_factura')->all() : [],
+        ];
     }
 
     /** Unidades que sí se miden con decimales (peso, volumen, longitud). El resto se cuenta en enteros. */

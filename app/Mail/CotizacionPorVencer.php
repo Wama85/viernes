@@ -30,7 +30,7 @@ class CotizacionPorVencer extends Mailable
         $this->enlace = URL::temporarySignedRoute(
             'cotizaciones.documento',
             $this->cotizacion->fecha_vencimiento->copy()->addDays(self::DIAS_ENLACE_TRAS_VENCER),
-            ['cotizacion' => $this->cotizacion]
+            ['enlace' => $this->cotizacion]
         );
     }
 

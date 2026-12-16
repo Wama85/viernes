@@ -36,7 +36,7 @@ Route::get('/', function () {
 | Público (enlace firmado que recibe el cliente por WhatsApp)
 |--------------------------------------------------------------------------
 */
-Route::get('cotizaciones/{cotizacion}/documento', [CotizacionPdfController::class, 'publico'])
+Route::get('cotizaciones/{enlace}/documento', [CotizacionPdfController::class, 'publico'])
     ->middleware('signed')
     ->name('cotizaciones.documento');
 
@@ -171,13 +171,13 @@ Route::middleware(['auth', 'admin'])->group(function () {
 
     // Papelera (clientes, productos, categorías y usuarios dados de baja)
     Route::get('papelera', [PapeleraController::class, 'index'])->name('papelera.index');
-    Route::patch('papelera/{tipo}/{id}/restaurar', [PapeleraController::class, 'restaurar'])
+    Route::patch('papelera/{tipo}/{ulid}/restaurar', [PapeleraController::class, 'restaurar'])
         ->whereIn('tipo', ['clientes', 'productos', 'categorias', 'usuarios'])
-        ->whereNumber('id')
+        ->where('ulid', '[0-9a-z]{26}')
         ->name('papelera.restaurar');
-    Route::delete('papelera/{tipo}/{id}', [PapeleraController::class, 'eliminar'])
+    Route::delete('papelera/{tipo}/{ulid}', [PapeleraController::class, 'eliminar'])
         ->whereIn('tipo', ['clientes', 'productos', 'categorias', 'usuarios'])
-        ->whereNumber('id')
+        ->where('ulid', '[0-9a-z]{26}')
         ->name('papelera.eliminar');
 });
 
@@ -186,5 +186,6 @@ Route::get('/respaldos/descargar/{archivo}', [RespaldoController::class, 'descar
     ->name('respaldos.descargar');
 
 Route::post('productos-sin/{productoSin}/favorito', [ProductoSinFavoritoController::class, 'alternar'])
+->middleware('auth')
     ->name('productos-sin.favorito');
 Route::group([], __DIR__ . '/auth.php');

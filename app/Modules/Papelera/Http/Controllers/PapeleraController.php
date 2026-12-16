@@ -74,11 +74,11 @@ class PapeleraController extends Controller
         ]);
     }
 
-    public function restaurar(string $tipo, int $id)
+    public function restaurar(string $tipo, string $ulid)
     {
         $tipo = $this->tipo($tipo);
         $cfg = self::TIPOS[$tipo];
-        $registro = $cfg['modelo']::findOrFail($id);
+        $registro = $cfg['modelo']::where('ulid', $ulid)->firstOrFail();
 
         if ($tipo === 'productos' && $registro->categoria && (int) $registro->categoria->categoria_estado === 0) {
             return $this->volver($tipo)->with(
@@ -100,11 +100,11 @@ class PapeleraController extends Controller
         return $this->volver($tipo)->with('success', '«' . $this->nombre($tipo, $registro) . '» restaurado correctamente.');
     }
 
-    public function eliminar(string $tipo, int $id)
+    public function eliminar(string $tipo, string $ulid)
     {
         $tipo = $this->tipo($tipo);
         $cfg = self::TIPOS[$tipo];
-        $registro = $cfg['modelo']::findOrFail($id);
+        $registro = $cfg['modelo']::where('ulid', $ulid)->firstOrFail();
         $nombre = $this->nombre($tipo, $registro);
 
         if ((int) $registro->{$cfg['estado']} === 1) {

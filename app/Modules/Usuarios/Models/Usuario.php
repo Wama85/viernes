@@ -5,10 +5,11 @@ namespace App\Modules\Usuarios\Models;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use App\Modules\Auditoria\Auditable;
+use App\Support\TieneUlid;
 
 class Usuario extends Authenticatable
 {
-    use Auditable, Notifiable;
+    use Auditable, Notifiable, TieneUlid;
 
     protected $table = 'usuarios';
     protected $primaryKey = 'id_usuario';

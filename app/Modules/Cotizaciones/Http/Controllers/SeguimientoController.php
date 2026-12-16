@@ -75,7 +75,7 @@ class SeguimientoController extends Controller
         $enlace = URL::temporarySignedRoute(
             'cotizaciones.documento',
             now()->addDays(7),
-            ['cotizacion' => $cotizacion]
+            ['enlace' => $cotizacion]
         );
 
         $mensaje = "Hola {$cotizacion->cliente->razon_social}, le saludamos de " . config('app.name') . ".\n\n"

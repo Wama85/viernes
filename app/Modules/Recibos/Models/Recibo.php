@@ -7,10 +7,11 @@ use App\Modules\Cotizaciones\Models\Cotizacion;
 use App\Modules\Cotizaciones\Models\CotizacionDetalle;
 use App\Modules\Usuarios\Models\Usuario;
 use Illuminate\Database\Eloquent\Model;
+use App\Support\TieneUlid;
 
 class Recibo extends Model
 {
-    use Auditable;
+    use Auditable, TieneUlid;
 
     protected $table = 'recibos';
     protected $primaryKey = 'id_recibo';

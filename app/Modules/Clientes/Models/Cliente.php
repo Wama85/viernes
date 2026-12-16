@@ -5,10 +5,12 @@ namespace App\Modules\Clientes\Models;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use App\Modules\Auditoria\Auditable;
+use App\Support\TieneUlid;
 
 class Cliente extends Model
 {
-     use Auditable;
+    use Auditable, TieneUlid;
+
     protected $table = 'clientes';
     protected $primaryKey = 'id_cliente';
 

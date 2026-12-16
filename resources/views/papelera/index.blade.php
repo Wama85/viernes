@@ -92,14 +92,14 @@
                                 </td>
 
                                 <td class="px-4 py-3 text-right whitespace-nowrap">
-                                    <form method="POST" action="{{ route('papelera.restaurar', [$tipo, $registro->getKey()]) }}" class="inline">
+                                    <form method="POST" action="{{ route('papelera.restaurar', [$tipo, $registro->ulid]) }}" class="inline">
                                         @csrf
                                         @method('PATCH')
                                         <button type="submit" class="text-green-600 hover:underline">Restaurar</button>
                                     </form>
 
                                     @if ($puedeEliminar)
-                                        <form method="POST" action="{{ route('papelera.eliminar', [$tipo, $registro->getKey()]) }}"
+                                        <form method="POST" action="{{ route('papelera.eliminar', [$tipo, $registro->ulid]) }}"
                                               class="inline ml-3" @submit.prevent="$dispatch('confirmar-accion', { form: $el, titulo: 'Eliminar definitivamente', texto: @js($aviso), boton: 'Eliminar', peligro: true })">
                                             @csrf
                                             @method('DELETE')

@@ -143,9 +143,9 @@
                                 <td class="px-3 py-2">
                                     {{ $m->motivo }}
                                     @if ($m->tipo_documento === 'RECIBO' && $m->id_documento)
-                                        · <a href="{{ route('recibos.show', $m->id_documento) }}" class="text-indigo-600 hover:underline">ver recibo</a>
+                                        · <a href="{{ route('recibos.show', $ulids['RECIBO'][$m->id_documento]) }}" class="text-indigo-600 hover:underline">ver recibo</a>
                                     @elseif ($m->tipo_documento === 'FACTURA' && $m->id_documento)
-                                        · <a href="{{ route('facturas.show', $m->id_documento) }}" class="text-indigo-600 hover:underline">ver factura</a>
+                                        · <a href="{{ route('facturas.show', $ulids['FACTURA'][$m->id_documento]) }}" class="text-indigo-600 hover:underline">ver factura</a>
                                     @endif
                                     @if ($m->revertido)
                                         <span class="text-xs text-gray-400">(devuelto)</span>
