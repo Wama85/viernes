@@ -30,23 +30,10 @@ class CotizacionPdfController extends Controller
         return $this->pdf->generar($cotizacion)->stream($cotizacion->numero_completo . '.pdf');
     }
 
-    /**
-     * PDF para el cliente: se abre con el enlace firmado que va en el mensaje de WhatsApp o en el correo.
-     *
-     * Acepta los dos formatos de enlace:
-     *  - número (enlaces viejos, ya enviados a los clientes);
-     *  - código ULID (enlaces nuevos).
-     * Cuando los enlaces viejos ya hayan vencido, se puede quitar la rama del número.
-     */
+    /** PDF para el cliente: se abre con el enlace firmado que va en el mensaje de WhatsApp o en el correo. */
     public function publico(string $enlace)
     {
-        $cotizacion = Cotizacion::query()
-            ->when(
-                ctype_digit($enlace),
-                fn ($q) => $q->where('id_cotizacion', $enlace),
-                fn ($q) => $q->where('ulid', $enlace)
-            )
-            ->firstOrFail();
+        $cotizacion = Cotizacion::where('ulid', $enlace)->firstOrFail();
 
         abort_unless(
             in_array($cotizacion->estado, [Cotizacion::APROBADA, Cotizacion::FACTURADA]),
